@@ -13,7 +13,10 @@
         <h1 id="gameTitleText" class="title"></h1>
 
         <div class="status">
-            <span>Minas <b id="gameMinesLCD">000</b></span>
+            <span>
+                <button id="minesLabel" class="mines-label" onclick="toggleFlowerMode()">Minas</button>
+                <b id="gameMinesLCD">000</b>
+            </span>
             <button onclick="restartGame()">Reiniciar</button>
             <span>Tiempo <b id="gameTimerLCD">000</b></span>
         </div>

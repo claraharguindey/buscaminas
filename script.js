@@ -63,7 +63,9 @@ const DEFAULT_COLS = 12;
 const SAVED_LEVEL_KEY = "buscaminas_custom_level";
 const CUSTOM_LEVEL_ID = "custom";
 
-const BOMB_HTML = `<img class="bomb" src="./img/orsini.png" alt="">`;
+const BOMB_IMG = "./img/orsini.png";
+const FLOWER_IMG = "./img/flor.png";
+
 const FLAG_HTML = `<svg class="flag" viewBox="0 0 16 16" shape-rendering="crispEdges">
     <polygon points="9,2 9,9 3,5.5" fill="#e50914"/>
     <rect x="9" y="2" width="2" height="10" fill="#000"/>
@@ -80,7 +82,11 @@ const state = {
   flagsLeft: 0,
   seconds: 0,
   timerId: null,
+  flowerMode: false,
 };
+
+const bombSrc = () => (state.flowerMode ? FLOWER_IMG : BOMB_IMG);
+const bombHtml = () => `<img class="bomb" src="${bombSrc()}" alt="">`;
 
 const byId = (id) => document.getElementById(id);
 
@@ -217,7 +223,7 @@ const paintBomb = (row, col, isExploded) => {
   const button = tileButton(row, col);
   button.className = "tile-uncovered tile-number";
   if (isExploded) button.classList.add("tile-exploded");
-  button.innerHTML = BOMB_HTML;
+  button.innerHTML = bombHtml();
 };
 
 const paintFlag = (row, col, hasFlag) => {
@@ -248,12 +254,18 @@ const countBombs = () =>
 const hasWon = () =>
   state.revealedCount === state.rows * state.cols - countBombs();
 
-const showAllBombs = (explodedRow, explodedCol) => {
+const revealWholeBoard = (explodedRow, explodedCol) => {
   state.board.forEach((tiles, row) =>
     tiles.forEach((tile, col) => {
       const isExploded = row === explodedRow && col === explodedCol;
-      if (tile.hasBomb && !tile.hasFlag) paintBomb(row, col, isExploded);
-      if (!tile.hasBomb && tile.hasFlag) paintWrongFlag(row, col);
+      if (tile.hasBomb && !tile.hasFlag) {
+        paintBomb(row, col, isExploded);
+      } else if (!tile.hasBomb && tile.hasFlag) {
+        paintWrongFlag(row, col);
+      } else if (!tile.hasBomb && !tile.isRevealed) {
+        tile.isRevealed = true;
+        paintRevealedTile(row, col);
+      }
     }),
   );
 };
@@ -261,7 +273,7 @@ const showAllBombs = (explodedRow, explodedCol) => {
 const endGame = (explodedRow = -1, explodedCol = -1) => {
   state.isGameOver = true;
   stopTimer();
-  showAllBombs(explodedRow, explodedCol);
+  revealWholeBoard(explodedRow, explodedCol);
 };
 
 const handleLeftClick = (row, col) => {
@@ -312,6 +324,14 @@ const startLevel = (level) => {
 };
 
 const restartGame = () => startLevel(state.level);
+
+const toggleFlowerMode = () => {
+  state.flowerMode = !state.flowerMode;
+  byId("minesLabel").textContent = state.flowerMode ? "Flores" : "Minas";
+  document
+    .querySelectorAll("#gameGrid .bomb")
+    .forEach((img) => (img.src = bombSrc()));
+};
 
 const markActiveLevel = (levelId) => {
   document.querySelectorAll(".level-btn").forEach((button) => {

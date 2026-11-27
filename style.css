@@ -199,3 +199,12 @@ input[type="number"] {
   width: 4em;
   font: inherit;
 }
+
+.mines-label {
+  all: unset;
+  cursor: pointer;
+}
+
+.tile-exploded {
+  background: #e50914 !important;
+}
