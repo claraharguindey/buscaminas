@@ -16,6 +16,13 @@
         <label>Imagen <input type="text" id="edImgUrl" placeholder="./imagen.jpg" onchange="updateEditorImageFromUrl()"></label>
         <input type="file" accept="image/*" onchange="handleEditorFileUpload(event)">
 
+        <p>
+            <label>Filas <input type="number" id="edRows" min="2" max="60"></label>
+            <label>Columnas <input type="number" id="edCols" min="2" max="60"></label>
+            <button onclick="fitRowsToImage()">Ajustar filas a la imagen</button>
+            <span id="edImageSize"></span>
+        </p>
+
         <p>clic para poner o quitar bombas: <span id="edBombCounter">0 bombas</span></p>
 
         <div id="editorContainer" class="board grid">

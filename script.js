@@ -1,36 +1,9 @@
 const NIVELES_CODIGO = [
   {
     nombre: "31 de mayo",
-    imagen: "./img/bbaa-san-fernando.jpg",
-    bombas: [
-      [1, 2],
-      [2, 8],
-      [3, 4],
-      [4, 10],
-      [5, 6],
-      [6, 1],
-      [7, 9],
-      [8, 3],
-      [9, 7],
-      [10, 2],
-      [10, 11],
-    ],
-  },
-  {
-    nombre: "Real Academia de Bellas artes de San Fernando",
-    imagen: "./img/bbaa-san-fernando.jpg",
-    bombas: [
-      [7, 1],
-      [7, 2],
-      [6, 2],
-      [6, 1],
-      [8, 2],
-      [8, 0],
-    ],
-  },
-  {
-    nombre: "morral",
     imagen: "./img/morral.jpeg",
+    filas: 14,
+    columnas: 10,
     bombas: [
       [1, 5],
       [3, 5],
@@ -39,10 +12,54 @@ const NIVELES_CODIGO = [
       [9, 5],
     ],
   },
+  {
+    nombre: "Tu oportunidad de vivir",
+    imagen: "./../img/amenaza.png",
+    filas: 9,
+    columnas: 12,
+    bombas: [
+      [3, 0],
+      [2, 0],
+      [1, 0],
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [0, 4],
+      [0, 5],
+      [0, 6],
+      [0, 7],
+      [0, 8],
+      [0, 9],
+      [0, 10],
+      [0, 11],
+      [1, 11],
+      [2, 11],
+      [3, 11],
+    ],
+  },
+  {
+    nombre: "Museo del Prado, 1936",
+    imagen: "./img/prado.jpg",
+    filas: 13,
+    columnas: 20,
+    bombas: [
+      [0, 3],
+      [11, 6],
+      [5, 4],
+      [6, 3],
+      [7, 3],
+      [7, 16],
+      [6, 17],
+      [6, 18],
+      [4, 9],
+      [6, 5],
+    ],
+  },
 ];
 
-const GRID_SIZE = 12;
-const TOTAL_TILES = GRID_SIZE * GRID_SIZE;
+const DEFAULT_ROWS = 12;
+const DEFAULT_COLS = 12;
 const SAVED_LEVEL_KEY = "buscaminas_custom_level";
 const CUSTOM_LEVEL_ID = "custom";
 
@@ -55,6 +72,8 @@ const FLAG_HTML = `<svg class="flag" viewBox="0 0 16 16" shape-rendering="crispE
 
 const state = {
   level: null,
+  rows: DEFAULT_ROWS,
+  cols: DEFAULT_COLS,
   board: [],
   isGameOver: false,
   revealedCount: 0,
@@ -90,7 +109,7 @@ const findLevel = (levelId) =>
   levelId === CUSTOM_LEVEL_ID ? loadSavedLevel() : NIVELES_CODIGO[levelId];
 
 const isInsideBoard = (row, col) =>
-  row >= 0 && row < GRID_SIZE && col >= 0 && col < GRID_SIZE;
+  row >= 0 && row < state.rows && col >= 0 && col < state.cols;
 
 const getNeighbors = (row, col) => {
   const neighbors = [];
@@ -115,8 +134,8 @@ const createEmptyTile = () => ({
 });
 
 const createEmptyBoard = () =>
-  Array.from({ length: GRID_SIZE }, () =>
-    Array.from({ length: GRID_SIZE }, createEmptyTile),
+  Array.from({ length: state.rows }, () =>
+    Array.from({ length: state.cols }, createEmptyTile),
   );
 
 const placeBombs = (board, bombPositions) => {
@@ -141,6 +160,11 @@ const buildBoard = (bombPositions) => {
   placeBombs(board, bombPositions);
   calculateNumbers(board);
   return board;
+};
+
+const setGridSize = (rows, cols) => {
+  document.documentElement.style.setProperty("--rows", rows);
+  document.documentElement.style.setProperty("--cols", cols);
 };
 
 const startTimer = () => {
@@ -172,8 +196,8 @@ const createTileButton = (row, col) => {
 const renderBoard = () => {
   const gridElement = byId("gameGrid");
   gridElement.innerHTML = "";
-  for (let row = 0; row < GRID_SIZE; row++) {
-    for (let col = 0; col < GRID_SIZE; col++) {
+  for (let row = 0; row < state.rows; row++) {
+    for (let col = 0; col < state.cols; col++) {
       gridElement.appendChild(createTileButton(row, col));
     }
   }
@@ -218,8 +242,11 @@ const revealTile = (row, col) => {
   }
 };
 
+const countBombs = () =>
+  state.board.flat().filter((tile) => tile.hasBomb).length;
+
 const hasWon = () =>
-  state.revealedCount === TOTAL_TILES - state.level.bombas.length;
+  state.revealedCount === state.rows * state.cols - countBombs();
 
 const showAllBombs = (explodedRow, explodedCol) => {
   state.board.forEach((tiles, row) =>
@@ -268,13 +295,16 @@ const handleRightClick = (row, col) => {
 const startLevel = (level) => {
   stopTimer();
   state.level = level;
+  state.rows = level.filas ?? DEFAULT_ROWS;
+  state.cols = level.columnas ?? DEFAULT_COLS;
   state.board = buildBoard(level.bombas);
   state.isGameOver = false;
   state.revealedCount = 0;
-  state.flagsLeft = level.bombas.length;
+  state.flagsLeft = countBombs();
   state.seconds = 0;
 
   byId("gameTitleText").textContent = level.nombre;
+  setGridSize(state.rows, state.cols);
   byId("gameContainer").style.backgroundImage = `url('${level.imagen}')`;
   showMinesLeft();
   showTime();
@@ -310,7 +340,7 @@ const createLevelLink = (levelId, name) => {
 const renderLevelList = () => {
   const list = byId("levelSelect");
   if (loadSavedLevel())
-    list.appendChild(createLevelLink(CUSTOM_LEVEL_ID, "Mi nivel"));
+    list.appendChild(createLevelLink(CUSTOM_LEVEL_ID, "archivo orsini"));
   NIVELES_CODIGO.forEach((level, index) => {
     list.appendChild(createLevelLink(String(index), level.nombre));
   });

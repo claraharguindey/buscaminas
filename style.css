@@ -11,8 +11,16 @@
 :root {
   --ink: #111;
   --paper: #e8e7e2;
-  --board: min(calc(100vw - 80px), calc(100vh - 220px));
-  --cell: calc(var(--board) / 12);
+
+  --rows: 12;
+  --cols: 12;
+
+  --max-w: calc(100vw - 80px);
+  --max-h: calc(100vh - 220px);
+
+  --board-w: min(var(--max-w), calc(var(--max-h) * var(--cols) / var(--rows)));
+  --board-h: calc(var(--board-w) * var(--rows) / var(--cols));
+  --cell: calc(var(--board-w) / var(--cols));
 }
 
 body {
@@ -64,7 +72,7 @@ button {
 .status {
   display: flex;
   justify-content: space-between;
-  width: var(--board);
+  width: var(--board-w);
 }
 
 .status b {
@@ -75,15 +83,15 @@ button {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  grid-template-rows: repeat(12, 1fr);
-  width: var(--board);
-  height: var(--board);
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+  width: var(--board-w);
+  height: var(--board-h);
 }
 
 .board {
   border: 1px solid var(--ink);
-  background-size: cover;
+  background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
 }
@@ -181,8 +189,13 @@ button {
 }
 
 textarea {
-  width: var(--board);
+  width: var(--board-w);
   height: 80px;
   font-family: monospace;
   font-size: 11px;
+}
+
+input[type="number"] {
+  width: 4em;
+  font: inherit;
 }

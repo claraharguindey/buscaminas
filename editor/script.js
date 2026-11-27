@@ -1,12 +1,19 @@
-const GRID_SIZE = 12;
+const DEFAULT_ROWS = 12;
+const DEFAULT_COLS = 12;
+const MIN_SIZE = 2;
+const MAX_SIZE = 60;
 const SAVED_LEVEL_KEY = "buscaminas_custom_level";
-const DEFAULT_NAME = "Mi nivel";
-const DEFAULT_IMAGE = "./bbaa-san-fernando.jpg";
-const UPLOADED_IMAGE_PLACEHOLDER = "[IMAGEN_SUBIDA_LOCAL]";
-const BOMB_HTML = `<img class="bomb" src="./orsini.png" alt="">`;
+const DEFAULT_NAME = "archivo orsini";
+const DEFAULT_IMAGE = "./AO_Ilustracion.png";
+const UPLOADED_IMAGE_PLACEHOLDER = "./AO_Ilustracion.png";
+const BOMB_HTML = `<img class="bomb" src="./../img/orsini.png" alt="">`;
 
 const state = {
   image: DEFAULT_IMAGE,
+  imageWidth: 0,
+  imageHeight: 0,
+  rows: DEFAULT_ROWS,
+  cols: DEFAULT_COLS,
   bombs: new Set(),
 };
 
@@ -16,9 +23,18 @@ const levelName = () => byId("edTitle").value || DEFAULT_NAME;
 
 const isUploadedImage = (src) => src.startsWith("data:");
 
+const clampSize = (value, fallback) => {
+  const number = parseInt(value, 10);
+  if (Number.isNaN(number)) return fallback;
+  return Math.max(MIN_SIZE, Math.min(MAX_SIZE, number));
+};
+
 const toKey = (row, col) => `${row},${col}`;
 
 const fromKey = (key) => key.split(",").map(Number);
+
+const isInsideGrid = ([row, col]) =>
+  row >= 0 && row < state.rows && col >= 0 && col < state.cols;
 
 const hasBomb = (row, col) => state.bombs.has(toKey(row, col));
 
@@ -29,6 +45,14 @@ const toggleBomb = (row, col) => {
 };
 
 const bombPositions = () => [...state.bombs].map(fromKey);
+
+const dropBombsOutsideGrid = () => {
+  state.bombs = new Set(
+    bombPositions()
+      .filter(isInsideGrid)
+      .map(([row, col]) => toKey(row, col)),
+  );
+};
 
 const loadSavedLevel = () => {
   try {
@@ -42,6 +66,8 @@ const saveLevel = () => {
   const level = {
     nombre: levelName(),
     imagen: state.image,
+    filas: state.rows,
+    columnas: state.cols,
     bombas: bombPositions(),
   };
   localStorage.setItem(SAVED_LEVEL_KEY, JSON.stringify(level));
@@ -53,8 +79,17 @@ const restoreSavedLevel = () => {
 
   byId("edTitle").value = saved.nombre;
   state.image = saved.imagen || DEFAULT_IMAGE;
+  state.rows = clampSize(saved.filas, DEFAULT_ROWS);
+  state.cols = clampSize(saved.columnas, DEFAULT_COLS);
   state.bombs = new Set(saved.bombas.map(([row, col]) => toKey(row, col)));
   byId("edImgUrl").value = isUploadedImage(state.image) ? "" : state.image;
+};
+
+const showGridSize = () => {
+  byId("edRows").value = state.rows;
+  byId("edCols").value = state.cols;
+  document.documentElement.style.setProperty("--rows", state.rows);
+  document.documentElement.style.setProperty("--cols", state.cols);
 };
 
 const showBombCount = () => {
@@ -71,7 +106,9 @@ const showGeneratedCode = () => {
     .map(([row, col]) => `[${row}, ${col}]`)
     .join(", ");
   byId("edGeneratedCode").value =
-    `{\n  nombre: "${levelName()}",\n  imagen: "${image}",\n  bombas: [${bombs}]\n}`;
+    `{\n  nombre: "${levelName()}",\n  imagen: "${image}",\n` +
+    `  filas: ${state.rows},\n  columnas: ${state.cols},\n` +
+    `  bombas: [${bombs}]\n}`;
 };
 
 const refreshInfo = () => {
@@ -79,9 +116,31 @@ const refreshInfo = () => {
   showGeneratedCode();
 };
 
+const showImageSize = () => {
+  byId("edImageSize").textContent = state.imageWidth
+    ? `(imagen: ${state.imageWidth} × ${state.imageHeight} px)`
+    : "";
+};
+
+const readImageSize = (src) => {
+  const image = new Image();
+  image.onload = () => {
+    state.imageWidth = image.naturalWidth;
+    state.imageHeight = image.naturalHeight;
+    showImageSize();
+  };
+  image.onerror = () => {
+    state.imageWidth = 0;
+    state.imageHeight = 0;
+    showImageSize();
+  };
+  image.src = src;
+};
+
 const showImage = (src) => {
   state.image = src;
   byId("editorContainer").style.backgroundImage = `url('${src}')`;
+  readImageSize(src);
   showGeneratedCode();
 };
 
@@ -105,12 +164,33 @@ const createTileButton = (row, col) => {
 const renderGrid = () => {
   const gridElement = byId("editorGrid");
   gridElement.innerHTML = "";
-  for (let row = 0; row < GRID_SIZE; row++) {
-    for (let col = 0; col < GRID_SIZE; col++) {
+  for (let row = 0; row < state.rows; row++) {
+    for (let col = 0; col < state.cols; col++) {
       gridElement.appendChild(createTileButton(row, col));
     }
   }
   refreshInfo();
+};
+
+const setGridSize = (rows, cols) => {
+  state.rows = clampSize(rows, state.rows);
+  state.cols = clampSize(cols, state.cols);
+  dropBombsOutsideGrid();
+  showGridSize();
+  renderGrid();
+};
+
+const handleGridSizeChange = () => {
+  const rows = clampSize(byId("edRows").value, state.rows);
+  const cols = clampSize(byId("edCols").value, state.cols);
+  if (rows === state.rows && cols === state.cols) return showGridSize();
+  setGridSize(rows, cols);
+};
+
+const fitRowsToImage = () => {
+  if (!state.imageWidth) return;
+  const rows = Math.round((state.cols * state.imageHeight) / state.imageWidth);
+  setGridSize(rows, state.cols);
 };
 
 const updateEditorImageFromUrl = () => {
@@ -146,6 +226,9 @@ const saveAndPlay = () => {
 window.onload = () => {
   restoreSavedLevel();
   byId("edTitle").oninput = showGeneratedCode;
+  byId("edRows").onchange = handleGridSizeChange;
+  byId("edCols").onchange = handleGridSizeChange;
+  showGridSize();
   showImage(state.image);
   renderGrid();
 };
