@@ -1,7 +1,7 @@
 const NIVELES_CODIGO = [
   {
     nombre: "31 de mayo",
-    imagen: "./img/morral.jpeg",
+    imagen: "./img/morral.jpg",
     filas: 14,
     columnas: 10,
     bombas: [
