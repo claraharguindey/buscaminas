@@ -1,11 +1,11 @@
 const DEFAULT_ROWS = 12;
-const DEFAULT_COLS = 12;
+const DEFAULT_COLS = 8;
 const MIN_SIZE = 2;
 const MAX_SIZE = 60;
 const SAVED_LEVEL_KEY = "buscaminas_custom_level";
 const DEFAULT_NAME = "archivo orsini";
-const DEFAULT_IMAGE = "./AO_Ilustracion.png";
-const UPLOADED_IMAGE_PLACEHOLDER = "./AO_Ilustracion.png";
+const DEFAULT_IMAGE = "./../img/morral.jpg";
+const UPLOADED_IMAGE_PLACEHOLDER = "./../img/morral.jpg";
 const BOMB_HTML = `<img class="bomb" src="./../img/orsini.png" alt="">`;
 
 const state = {
