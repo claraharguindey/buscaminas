@@ -14,7 +14,7 @@ const NIVELES_CODIGO = [
   },
   {
     nombre: "Tu oportunidad de vivir",
-    imagen: "./../img/amenaza.png",
+    imagen: "./img/amenaza.png",
     filas: 9,
     columnas: 12,
     bombas: [
