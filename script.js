@@ -60,8 +60,10 @@ const NIVELES_CODIGO = [
 
 const DEFAULT_ROWS = 12;
 const DEFAULT_COLS = 12;
-const SAVED_LEVEL_KEY = "buscaminas_custom_level";
-const CUSTOM_LEVEL_ID = "custom";
+const SAVED_LEVELS_KEY = "buscaminas_custom_levels";
+const LEGACY_LEVEL_KEY = "buscaminas_custom_level";
+const CUSTOM_PREFIX = "custom-";
+const DEFAULT_LEVEL_ID = "0";
 
 const BOMB_IMG = "./img/orsini.png";
 const FLOWER_IMG = "./img/flor.png";
@@ -109,16 +111,25 @@ const showTime = () => {
   byId("gameTimerLCD").textContent = formatCounter(state.seconds);
 };
 
-const loadSavedLevel = () => {
+// Niveles creados en el editor (localStorage).
+// Si existe el formato antiguo (un único nivel), se lee como lista.
+const loadSavedLevels = () => {
   try {
-    return JSON.parse(localStorage.getItem(SAVED_LEVEL_KEY));
+    const levels = JSON.parse(localStorage.getItem(SAVED_LEVELS_KEY));
+    if (Array.isArray(levels)) return levels;
+    const legacy = JSON.parse(localStorage.getItem(LEGACY_LEVEL_KEY));
+    return legacy ? [legacy] : [];
   } catch {
-    return null;
+    return [];
   }
 };
 
+const isCustomLevelId = (levelId) => levelId.startsWith(CUSTOM_PREFIX);
+
 const findLevel = (levelId) =>
-  levelId === CUSTOM_LEVEL_ID ? loadSavedLevel() : NIVELES_CODIGO[levelId];
+  isCustomLevelId(levelId)
+    ? loadSavedLevels()[Number(levelId.slice(CUSTOM_PREFIX.length))]
+    : NIVELES_CODIGO[levelId];
 
 const isInsideBoard = (row, col) =>
   row >= 0 && row < state.rows && col >= 0 && col < state.cols;
@@ -315,7 +326,7 @@ const startLevel = (level) => {
   state.level = level;
   state.rows = level.filas ?? DEFAULT_ROWS;
   state.cols = level.columnas ?? DEFAULT_COLS;
-  state.board = buildBoard(level.bombas);
+  state.board = buildBoard(level.bombas ?? []);
   state.isGameOver = false;
   state.revealedCount = 0;
   state.flagsLeft = countBombs();
@@ -347,15 +358,16 @@ const markActiveLevel = (levelId) => {
 
 const selectLevel = (levelId) => {
   const level = findLevel(levelId);
-  if (!level) return;
+  if (!level) return false;
   markActiveLevel(levelId);
   startLevel(level);
+  return true;
 };
 
-const createLevelLink = (levelId, name) => {
+const createLevelLink = (levelId, name, isCustom = false) => {
   const item = document.createElement("li");
   const button = document.createElement("button");
-  button.className = "level-btn";
+  button.className = isCustom ? "level-btn level-btn-custom" : "level-btn";
   button.dataset.level = levelId;
   button.textContent = name;
   button.onclick = () => selectLevel(levelId);
@@ -365,14 +377,21 @@ const createLevelLink = (levelId, name) => {
 
 const renderLevelList = () => {
   const list = byId("levelSelect");
-  if (loadSavedLevel())
-    list.appendChild(createLevelLink(CUSTOM_LEVEL_ID, "archivo orsini"));
+  list.innerHTML = "";
   NIVELES_CODIGO.forEach((level, index) => {
     list.appendChild(createLevelLink(String(index), level.nombre));
   });
+  loadSavedLevels().forEach((level, index) => {
+    list.appendChild(
+      createLevelLink(`${CUSTOM_PREFIX}${index}`, level.nombre, true),
+    );
+  });
 };
+
+const initialLevelId = () =>
+  new URLSearchParams(location.search).get("nivel") ?? DEFAULT_LEVEL_ID;
 
 window.onload = () => {
   renderLevelList();
-  selectLevel(loadSavedLevel() ? CUSTOM_LEVEL_ID : "0");
+  if (!selectLevel(initialLevelId())) selectLevel(DEFAULT_LEVEL_ID);
 };

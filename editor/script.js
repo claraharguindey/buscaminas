@@ -2,7 +2,8 @@ const DEFAULT_ROWS = 12;
 const DEFAULT_COLS = 8;
 const MIN_SIZE = 2;
 const MAX_SIZE = 60;
-const SAVED_LEVEL_KEY = "buscaminas_custom_level";
+const SAVED_LEVELS_KEY = "buscaminas_custom_levels";
+const LEGACY_LEVEL_KEY = "buscaminas_custom_level";
 const DEFAULT_NAME = "archivo orsini";
 const DEFAULT_IMAGE = "./../img/morral.jpg";
 const UPLOADED_IMAGE_PLACEHOLDER = "./../img/morral.jpg";
@@ -60,34 +61,56 @@ const dropBombsOutsideGrid = () => {
   );
 };
 
-const loadSavedLevel = () => {
+// Lista de niveles guardados en localStorage.
+// Si existe el formato antiguo (un único nivel), se migra a la lista.
+const loadSavedLevels = () => {
   try {
-    return JSON.parse(localStorage.getItem(SAVED_LEVEL_KEY));
+    const levels = JSON.parse(localStorage.getItem(SAVED_LEVELS_KEY));
+    if (Array.isArray(levels)) return levels;
+    const legacy = JSON.parse(localStorage.getItem(LEGACY_LEVEL_KEY));
+    return legacy ? [legacy] : [];
   } catch {
-    return null;
+    return [];
   }
 };
 
+const currentLevel = () => ({
+  nombre: levelName(),
+  imagen: state.image,
+  filas: state.rows,
+  columnas: state.cols,
+  bombas: bombPositions(),
+});
+
 const saveLevel = () => {
-  const level = {
-    nombre: levelName(),
-    imagen: state.image,
-    filas: state.rows,
-    columnas: state.cols,
-    bombas: bombPositions(),
-  };
-  localStorage.setItem(SAVED_LEVEL_KEY, JSON.stringify(level));
+  const level = currentLevel();
+  const levels = loadSavedLevels().filter(
+    (saved) => saved.nombre !== level.nombre,
+  );
+  levels.push(level);
+  try {
+    localStorage.setItem(SAVED_LEVELS_KEY, JSON.stringify(levels));
+    localStorage.removeItem(LEGACY_LEVEL_KEY);
+    return levels.length - 1;
+  } catch {
+    alert(
+      "No se ha podido guardar: localStorage está lleno (¿imagen subida demasiado grande?)",
+    );
+    return -1;
+  }
 };
 
 const restoreSavedLevel = () => {
-  const saved = loadSavedLevel();
+  const saved = loadSavedLevels().at(-1);
   if (!saved) return;
 
   byId("edTitle").value = saved.nombre;
   state.image = saved.imagen || DEFAULT_IMAGE;
   state.rows = clampSize(saved.filas, DEFAULT_ROWS);
   state.cols = clampSize(saved.columnas, DEFAULT_COLS);
-  state.bombs = new Set(saved.bombas.map(([row, col]) => toKey(row, col)));
+  state.bombs = new Set(
+    (saved.bombas ?? []).map(([row, col]) => toKey(row, col)),
+  );
   byId("edImgUrl").value = isUploadedImage(state.image) ? "" : state.image;
 };
 
@@ -225,8 +248,8 @@ const copyGeneratedCode = () =>
   navigator.clipboard.writeText(byId("edGeneratedCode").value);
 
 const saveAndPlay = () => {
-  saveLevel();
-  location.href = "index.html";
+  const index = saveLevel();
+  if (index >= 0) location.href = `index.html?nivel=custom-${index}`;
 };
 
 window.onload = () => {
