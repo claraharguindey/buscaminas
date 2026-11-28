@@ -92,6 +92,12 @@ const byId = (id) => document.getElementById(id);
 
 const tileButton = (row, col) => byId(`tile-${row}-${col}`);
 
+console.log(
+  "%c clara was here ",
+  "color: #d63384;  font-size: 12px; padding: 8px 12px; border: 1px solid #f783ac;"
+);
+
+
 const formatCounter = (number) =>
   String(Math.max(0, Math.min(999, number))).padStart(3, "0");
 
